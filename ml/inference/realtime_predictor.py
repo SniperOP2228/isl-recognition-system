@@ -1,0 +1,162 @@
+"""
+Real-Time PyTorch Inference Pipeline for ISL Recognition
+Manages model loading, sliding sequence buffer, boundary detection,
+softmax forward pass, and temporal stabilization.
+"""
+
+import os
+import json
+import time
+from collections import deque
+from typing import List, Dict, Any, Optional
+
+import torch
+import numpy as np
+
+from ml.models.bilstm_model import ISLBiLSTM
+from ml.models.gru_model import ISLGRU
+from ml.inference.temporal_smoother import TemporalSmoother
+
+class RealTimeISLPredictor:
+    def __init__(
+        self,
+        model_path: str = "ml/saved_models/best_isl_bilstm.pt",
+        metadata_path: str = "ml/saved_models/model_metadata.json",
+        device: str = "cpu",
+        confidence_threshold: float = 0.70,
+        sequence_length: int = 30
+    ):
+        self.device = torch.device(device)
+        self.model_path = model_path
+        self.metadata_path = metadata_path
+        self.sequence_length = sequence_length
+        self.confidence_threshold = confidence_threshold
+
+        # Sliding frame buffer
+        self.frame_buffer = deque(maxlen=sequence_length)
+        
+        # Smoother
+        self.smoother = TemporalSmoother(confidence_threshold=confidence_threshold)
+        
+        # Class mappings
+        self.classes: List[str] = []
+        self.idx_to_class: Dict[int, str] = {}
+        self.model: Optional[torch.nn.Module] = None
+        self.is_loaded = False
+
+        self._load_metadata_and_model()
+
+    def _load_metadata_and_model(self):
+        """Loads class list and PyTorch model weights."""
+        if os.path.exists(self.metadata_path):
+            try:
+                with open(self.metadata_path, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+                    self.classes = meta.get("classes", [])
+                    self.idx_to_class = {int(k): v for k, v in meta.get("idx_to_class", {}).items()}
+            except Exception as e:
+                print(f"[WARN] Failed to load metadata from {self.metadata_path}: {e}")
+
+        # Default fallback classes if metadata not yet created
+        if not self.classes:
+            self.classes = [
+                "HELLO", "THANK_YOU", "PLEASE", "YES", "NO",
+                "GOOD_MORNING", "HELP", "NAME", "WHAT", "HOW"
+            ]
+            self.idx_to_class = {i: c for i, c in enumerate(self.classes)}
+
+        if os.path.exists(self.model_path):
+            try:
+                print(f"[INFO] Loading PyTorch model checkpoint from: {self.model_path}")
+                checkpoint = torch.load(self.model_path, map_location=self.device)
+                
+                arch = checkpoint.get("architecture", "bilstm").lower()
+                input_dim = checkpoint.get("input_dim", 225)
+                num_classes = len(self.classes)
+                
+                if "gru" in arch:
+                    self.model = ISLGRU(input_dim=input_dim, num_classes=num_classes)
+                else:
+                    self.model = ISLBiLSTM(input_dim=input_dim, num_classes=num_classes)
+
+                self.model.load_state_dict(checkpoint["model_state_dict"])
+                self.model.to(self.device)
+                self.model.eval()
+                self.is_loaded = True
+                print(f"[PASS] Model loaded successfully: {arch.upper()} with {num_classes} classes.")
+            except Exception as e:
+                print(f"[WARN] Could not load model checkpoint: {e}")
+                self.is_loaded = False
+        else:
+            print(f"[INFO] Model checkpoint not found at {self.model_path}. Ready for training.")
+            self.is_loaded = False
+
+    def predict_sequence(self, sequence_array: np.ndarray) -> Dict[str, Any]:
+        """
+        Runs model inference on a (30, feature_dim) sequence array.
+        """
+        t0 = time.time()
+        arr = np.array(sequence_array, dtype=np.float32)
+
+        # Dimension validation
+        if arr.ndim != 2 or arr.shape[0] != self.sequence_length:
+            return {
+                "predicted_sign": "UNKNOWN",
+                "confidence": 0.0,
+                "class_id": -1,
+                "status": "invalid_sequence_shape",
+                "latency_ms": 0.0
+            }
+
+        # Check if all zeros (no hands in sequence)
+        if np.all(arr == 0):
+            return {
+                "predicted_sign": "NO_HANDS",
+                "confidence": 0.0,
+                "class_id": -1,
+                "status": "no_hands",
+                "latency_ms": 0.0
+            }
+
+        if not self.is_loaded or self.model is None:
+            # Standby mode prior to Phase 5 training checkpoint
+            return {
+                "predicted_sign": "STANDBY",
+                "confidence": 0.50,
+                "class_id": -1,
+                "status": "model_awaiting_training",
+                "latency_ms": 0.1
+            }
+
+        # Convert to PyTorch Tensor: (1, seq_len, feature_dim)
+        tensor_in = torch.from_numpy(arr).unsqueeze(0).to(self.device)
+
+        with torch.no_grad():
+            logits = self.model(tensor_in)
+            probs = torch.softmax(logits, dim=-1).cpu().numpy()[0]
+
+        class_id = int(np.argmax(probs))
+        confidence = float(probs[class_id])
+        sign_label = self.idx_to_class.get(class_id, "UNKNOWN")
+        latency_ms = round((time.time() - t0) * 1000.0, 2)
+
+        # Pass through temporal smoother
+        smoothed = self.smoother.update(
+            predicted_sign=sign_label,
+            confidence=confidence,
+            class_id=class_id,
+            probabilities=probs
+        )
+        smoothed["latency_ms"] = latency_ms
+        return smoothed
+
+    def add_frame_and_predict(self, frame_features: np.ndarray) -> Optional[Dict[str, Any]]:
+        """
+        Adds a single frame's features (225,) to the rolling sequence buffer.
+        Once 30 frames have accumulated, runs prediction.
+        """
+        self.frame_buffer.append(frame_features)
+        if len(self.frame_buffer) == self.sequence_length:
+            seq = np.array(self.frame_buffer)
+            return self.predict_sequence(seq)
+        return None

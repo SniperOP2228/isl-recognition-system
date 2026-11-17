@@ -1,0 +1,35 @@
+# Core API Framework
+fastapi==0.110.0
+uvicorn[standard]==0.28.0
+websockets==12.0
+pydantic==2.6.4
+pydantic-settings==2.2.1
+python-multipart==0.0.9
+httpx==0.27.0
+
+# Database & ORM
+SQLAlchemy==2.0.28
+asyncpg==0.29.0
+aiosqlite==0.20.0
+psycopg2-binary==2.9.9
+
+# Computer Vision & Landmark Extraction
+opencv-python>=4.8.0.76,<5.0.0
+mediapipe>=0.10.9
+
+# Machine Learning & Numerical Processing
+numpy>=1.24.3,<2.0.0
+scipy>=1.11.0
+scikit-learn>=1.4.1.post1
+pandas>=2.2.1
+matplotlib>=3.8.3
+seaborn>=0.13.2
+
+# Dataset & Utilities
+requests>=2.31.0
+huggingface-hub>=0.21.4
+tqdm>=4.66.2
+
+# Testing
+pytest>=8.1.1
+pytest-asyncio>=0.23.5
