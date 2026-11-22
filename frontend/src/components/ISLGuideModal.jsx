@@ -509,39 +509,57 @@ export default function ISLGuideModal({ isOpen, onClose, onSelectSign }) {
         </div>
 
         {/* Scrollable Cards Grid */}
-        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSigns.map((item) => (
             <div
               key={item.sign}
-              className="bg-slate-800/60 hover:bg-slate-800/90 border border-slate-700/60 hover:border-sky-500/40 rounded-xl p-4 transition-all flex flex-col justify-between space-y-3 group"
+              className="bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 hover:border-sky-500/50 rounded-2xl p-3.5 transition-all flex flex-col justify-between space-y-2.5 group shadow-lg"
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
+                {/* Authentic Gesture Photo */}
+                <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-700/80 mb-2.5 shadow-inner">
+                  <img
+                    src={`/signs/${item.sign}.jpg`}
+                    alt={item.label}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                    }}
+                  />
+                  <div className="absolute top-2 right-2">
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-md shadow-md border ${
+                        item.type === 'Two-Handed'
+                          ? 'bg-emerald-500/80 text-white border-emerald-400/40'
+                          : 'bg-sky-500/80 text-white border-sky-400/40'
+                      }`}
+                    >
+                      {item.type}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="text-base font-extrabold text-white group-hover:text-sky-300 transition-colors">
                     {item.label}
                   </span>
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                      item.type === 'Two-Handed'
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                        : 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-                    }`}
-                  >
-                    {item.type}
+                  <span className="text-[10px] font-mono text-slate-400 bg-slate-900/60 px-2 py-0.5 rounded">
+                    {item.category}
                   </span>
                 </div>
 
                 <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
               </div>
 
-              <div className="pt-2 border-t border-slate-700/40 flex items-center justify-between">
-                <span className="text-[10px] text-slate-400 italic font-mono">💡 {item.tip}</span>
+              <div className="pt-2 border-t border-slate-700/50 flex items-center justify-between">
+                <span className="text-[10px] text-amber-300/90 font-medium">💡 {item.tip}</span>
                 <button
                   onClick={() => {
                     onSelectSign(item.sign);
                     onClose();
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600 text-sky-400 hover:text-white border border-sky-500/30 text-[11px] font-medium transition-all flex items-center space-x-1"
+                  className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition-all flex items-center space-x-1 shadow-sm shadow-sky-600/30"
                 >
                   <Play className="w-3 h-3 fill-current" />
                   <span>Test Sign</span>
