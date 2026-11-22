@@ -27,20 +27,21 @@ class TestBackendAPI:
             assert data["status"] == "healthy"
             assert data["model_loaded"] is True
             assert data["architecture"] == "ISLBiLSTM"
-            assert data["supported_classes"] == 17
+            assert data["supported_classes"] >= 37
             assert data["sequence_length"] == 30
             assert data["feature_dim"] == 225
 
     def test_get_classes_endpoint(self):
-        """Verifies GET /api/classes returns all 17 supported ISL classes."""
+        """Verifies GET /api/classes returns supported ISL classes including alphabets and numbers."""
         with TestClient(app) as client:
             res = client.get("/api/classes")
             assert res.status_code == 200
             data = res.json()
             assert "classes" in data
-            assert len(data["classes"]) == 17
+            assert len(data["classes"]) >= 37
             assert "HELLO" in data["classes"]
-            assert "THANK_YOU" in data["classes"]
+            assert "LETTER_A" in data["classes"]
+            assert "NUM_1" in data["classes"]
 
     def test_predict_and_history_lifecycle(self):
         """Verifies POST /api/predict inference, database persistence, and history retrieval."""

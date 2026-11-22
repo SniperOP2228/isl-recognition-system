@@ -55,7 +55,12 @@ export default function PredictionCard({ prediction, onAppendToSentence }) {
         {/* Predicted Sign Display */}
         <div className="text-center py-6 px-4 bg-slate-900/60 rounded-xl border border-slate-700/40 mb-4">
           <div className="text-3xl sm:text-4xl font-extrabold tracking-wide text-white drop-shadow">
-            {sign !== 'NO_HANDS' && sign !== 'IDLE' ? sign : '—'}
+            {(() => {
+              if (!sign || sign === 'NO_HANDS' || sign === 'IDLE') return '—';
+              if (sign.startsWith('LETTER_')) return `${sign.replace('LETTER_', '')} (Alphabet)`;
+              if (sign.startsWith('NUM_')) return `${sign.replace('NUM_', '')} (Number)`;
+              return sign;
+            })()}
           </div>
           <div className="text-xs text-slate-400 mt-2">
             {sign !== 'NO_HANDS' && sign !== 'IDLE'

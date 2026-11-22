@@ -40,14 +40,20 @@ export default function LiveRecognition({ onRecordHistory }) {
         sign !== 'UNKNOWN' &&
         sign !== 'NO_HANDS'
       ) {
+        const cleanSign = sign.startsWith('LETTER_')
+          ? sign.replace('LETTER_', '')
+          : sign.startsWith('NUM_')
+          ? sign.replace('NUM_', '')
+          : sign;
+
         // Prevent repeated sign within 1.5 seconds
         if (
-          sign !== lastInsertedSignRef.current ||
+          cleanSign !== lastInsertedSignRef.current ||
           now - lastTokenTimeRef.current > 1500
         ) {
-          setTokens((prev) => [...prev, sign]);
+          setTokens((prev) => [...prev, cleanSign]);
           lastTokenTimeRef.current = now;
-          lastInsertedSignRef.current = sign;
+          lastInsertedSignRef.current = cleanSign;
 
           if (onRecordHistory) {
             onRecordHistory({

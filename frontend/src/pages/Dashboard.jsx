@@ -59,9 +59,9 @@ export default function Dashboard({ history = [], supportedClasses = [] }) {
             <Database className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-3xl font-extrabold text-white">
-            {supportedClasses.length > 0 ? supportedClasses.length : 50} Signs
+            {supportedClasses.length > 0 ? supportedClasses.length : 54} Signs
           </div>
-          <div className="text-xs text-slate-400 mt-1">INCLUDE-50 benchmark subset</div>
+          <div className="text-xs text-slate-400 mt-1">Alphabets (A-Z), Numbers (0-10) & ISL Words</div>
         </div>
       </div>
 
