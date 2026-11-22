@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { WS_BASE_URL } from '../services/api';
 
@@ -61,9 +60,7 @@ export function useWebSocket(onPredictionReceived, autoConnect = true) {
           const data = JSON.parse(event.data);
 
           // Ignore heartbeat and connection messages
-          if (
-            ['connected', 'ping', 'pong'].includes(data.type)
-          ) {
+          if (['connected', 'ping', 'pong'].includes(data.type)) {
             return;
           }
 
@@ -135,26 +132,36 @@ export function useWebSocket(onPredictionReceived, autoConnect = true) {
 
   // Send gesture sequence to backend
   const sendSequence = useCallback((sequence) => {
-    if (
-      wsRef.current &&
-      wsRef.current.readyState === WebSocket.OPEN
-    ) {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       try {
         wsRef.current.send(JSON.stringify({
           sequence,
           timestamp: Date.now()
         }));
-
         return true;
-
       } catch (err) {
         console.error('[WebSocket] Failed to send sequence:', err);
         return false;
       }
     }
-
     return false;
+  }, []);
 
+  // Send single webcam frame image (Base64 JPEG) to backend MediaPipe
+  const sendImage = useCallback((image) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({
+          image,
+          timestamp: Date.now()
+        }));
+        return true;
+      } catch (err) {
+        console.error('[WebSocket] Failed to send frame image:', err);
+        return false;
+      }
+    }
+    return false;
   }, []);
 
   // Automatically connect and clean up on component unmount
@@ -187,6 +194,7 @@ export function useWebSocket(onPredictionReceived, autoConnect = true) {
     lastPrediction,
     connect,
     disconnect,
-    sendSequence
+    sendSequence,
+    sendImage
   };
 }

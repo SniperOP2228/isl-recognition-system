@@ -88,7 +88,7 @@ export default function LandmarkOverlay({
       ref={canvasRef}
       width={width}
       height={height}
-      className="absolute top-0 left-0 w-full h-full pointer-events-none z-10"
+      className="absolute top-0 left-0 w-full h-full pointer-events-none z-10 transform scale-x-[-1]"
     />
   );
 }

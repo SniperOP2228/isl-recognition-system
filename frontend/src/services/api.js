@@ -48,6 +48,43 @@ export async function clearHistory() {
   const res = await fetch(`${API_BASE_URL}/api/history`, {
     method: 'DELETE',
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
   return await res.json();
+}
+
+export async function fetchAvailableSamples() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/samples`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error('Failed to fetch available samples:', err);
+    return { samples: [], total: 0 };
+  }
+}
+
+export async function fetchSampleSequence(className) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/sample/${className}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error('Failed to fetch sample sequence:', err);
+    return null;
+  }
+}
+
+export async function predictFrameImage(image) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/predict_frame`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error('Frame prediction error:', err);
+    return null;
+  }
 }

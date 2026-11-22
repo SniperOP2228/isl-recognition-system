@@ -94,7 +94,7 @@ class RealTimeISLPredictor:
             print(f"[INFO] Model checkpoint not found at {self.model_path}. Ready for training.")
             self.is_loaded = False
 
-    def predict_sequence(self, sequence_array: np.ndarray) -> Dict[str, Any]:
+    def predict_sequence(self, sequence_array: np.ndarray, apply_smoother: bool = True) -> Dict[str, Any]:
         """
         Runs model inference on a (30, feature_dim) sequence array.
         """
@@ -111,8 +111,8 @@ class RealTimeISLPredictor:
                 "latency_ms": 0.0
             }
 
-        # Check if all zeros (no hands in sequence)
-        if np.all(arr == 0):
+        # Check if all zeros or no hands detected across sequence (first 126 dims are left & right hands)
+        if np.all(arr == 0) or np.all(arr[:, :126] == 0):
             return {
                 "predicted_sign": "NO_HANDS",
                 "confidence": 0.0,
@@ -143,7 +143,18 @@ class RealTimeISLPredictor:
         sign_label = self.idx_to_class.get(class_id, "UNKNOWN")
         latency_ms = round((time.time() - t0) * 1000.0, 2)
 
-        # Pass through temporal smoother
+        if not apply_smoother:
+            is_valid = confidence >= self.confidence_threshold
+            return {
+                "predicted_sign": sign_label,
+                "confidence": round(confidence, 3),
+                "class_id": class_id,
+                "status": "recognized" if is_valid else "uncertain",
+                "emitted": is_valid,
+                "latency_ms": latency_ms
+            }
+
+        # Pass through temporal smoother for streaming predictions
         smoothed = self.smoother.update(
             predicted_sign=sign_label,
             confidence=confidence,
@@ -156,10 +167,10 @@ class RealTimeISLPredictor:
     def add_frame_and_predict(self, frame_features: np.ndarray) -> Optional[Dict[str, Any]]:
         """
         Adds a single frame's features (225,) to the rolling sequence buffer.
-        Once 30 frames have accumulated, runs prediction.
+        Once 30 frames have accumulated, runs prediction with temporal smoothing.
         """
         self.frame_buffer.append(frame_features)
         if len(self.frame_buffer) == self.sequence_length:
             seq = np.array(self.frame_buffer)
-            return self.predict_sequence(seq)
+            return self.predict_sequence(seq, apply_smoother=True)
         return None

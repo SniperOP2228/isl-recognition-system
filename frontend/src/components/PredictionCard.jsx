@@ -18,6 +18,18 @@ export default function PredictionCard({ prediction, onAppendToSentence }) {
             <span>Recognized</span>
           </span>
         );
+      case 'buffering':
+        return (
+          <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/30 animate-pulse">
+            <span>Buffering Video...</span>
+          </span>
+        );
+      case 'stabilizing':
+        return (
+          <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">
+            <span>Tracking Motion...</span>
+          </span>
+        );
       case 'uncertain':
       case 'low_confidence':
         return (
