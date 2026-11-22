@@ -74,11 +74,33 @@ class ISLLandmarkExtractor:
             )
             self.task_landmarker = vision.HolisticLandmarker.create_from_options(options)
 
+            hand_model_path = os.path.join(os.path.dirname(task_model_path), "hand_landmarker.task")
+            if not os.path.exists(hand_model_path):
+                self._download_hand_model(hand_model_path)
+            if os.path.exists(hand_model_path):
+                hand_bo = BaseOptions(model_asset_path=hand_model_path)
+                hand_opt = vision.HandLandmarkerOptions(
+                    base_options=hand_bo,
+                    running_mode=vision.RunningMode.IMAGE,
+                    num_hands=2,
+                    min_hand_detection_confidence=0.3
+                )
+                self.hand_detector = vision.HandLandmarker.create_from_options(hand_opt)
+            else:
+                self.hand_detector = None
+
     def _download_task_model(self, dest_path):
         import urllib.request
         os.makedirs(os.path.dirname(dest_path), exist_ok=True)
         url = "https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task"
         print(f"[INFO] Downloading MediaPipe holistic task model to {dest_path}...")
+        urllib.request.urlretrieve(url, dest_path)
+
+    def _download_hand_model(self, dest_path):
+        import urllib.request
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+        url = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task"
+        print(f"[INFO] Downloading MediaPipe HandLandmarker task model to {dest_path}...")
         urllib.request.urlretrieve(url, dest_path)
 
     def process_frame(self, frame_bgr, normalize=True):
@@ -113,6 +135,28 @@ class ISLLandmarkExtractor:
         else:
             rh = np.zeros(63, dtype=np.float32)
             rh_detected = False
+
+        # Fallback to direct HandLandmarker if Holistic missed hands
+        if (not lh_detected and not rh_detected) and getattr(self, "hand_detector", None) is not None:
+            try:
+                hand_res = self.hand_detector.detect(mp_image)
+                if hand_res.hand_landmarks and len(hand_res.hand_landmarks) > 0:
+                    for i, h_pts in enumerate(hand_res.hand_landmarks):
+                        h_flat = np.array([[lm.x, lm.y, lm.z] for lm in h_pts], dtype=np.float32).flatten()
+                        h_name = "Right"
+                        if i < len(hand_res.handedness) and len(hand_res.handedness[i]) > 0:
+                            h_name = hand_res.handedness[i][0].category_name
+
+                        if h_name == "Left" and not lh_detected:
+                            lh = h_flat
+                            lh_detected = True
+                            lh_list = h_pts
+                        elif not rh_detected:
+                            rh = h_flat
+                            rh_detected = True
+                            rh_list = h_pts
+            except Exception:
+                pass
 
         # Pose (res.pose_landmarks is list of 33 NormalizedLandmarks or empty)
         pose_list = res.pose_landmarks if (res.pose_landmarks and len(res.pose_landmarks) > 0) else None

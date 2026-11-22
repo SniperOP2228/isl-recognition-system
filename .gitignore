@@ -23,6 +23,7 @@ ml/saved_models/*.pt
 ml/saved_models/*.pth
 ml/saved_models/*.onnx
 !ml/saved_models/.gitkeep
+ml/models/*.task
 
 # Environment variables & secrets
 .env

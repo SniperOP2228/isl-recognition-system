@@ -117,17 +117,17 @@
   "feature_dim": 225,
   "performance": {
     "architecture": "bilstm",
-    "test_accuracy": 0.9915,
-    "macro_f1": 0.9925,
-    "weighted_f1": 0.9914,
-    "macro_precision": 0.9938,
-    "macro_recall": 0.9926,
-    "inference_latency_ms": 1.51,
-    "p95_latency_ms": 2.11,
-    "recognition_fps": 662.5,
+    "test_accuracy": 0.9329,
+    "macro_f1": 0.9331,
+    "weighted_f1": 0.9331,
+    "macro_precision": 0.9427,
+    "macro_recall": 0.9329,
+    "inference_latency_ms": 1.49,
+    "p95_latency_ms": 1.84,
+    "recognition_fps": 671.8,
     "model_size_mb": 3.06,
-    "training_time_sec": 39.48,
-    "best_epoch": 26
+    "training_time_sec": 121.16,
+    "best_epoch": 20
   },
   "all_models_compared": [
     "bilstm",
