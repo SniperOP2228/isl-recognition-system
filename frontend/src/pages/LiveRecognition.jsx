@@ -8,12 +8,14 @@ import {
   Hand, 
   Layers, 
   CheckCircle2, 
-  Radio
+  Radio,
+  BookOpen
 } from 'lucide-react';
 import WebcamCapture from '../components/WebcamCapture';
 import PredictionCard from '../components/PredictionCard';
 import TextOutput from '../components/TextOutput';
 import SpeechControls from '../components/SpeechControls';
+import ISLGuideModal from '../components/ISLGuideModal';
 import { useWebcam } from '../hooks/useWebcam';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
@@ -46,6 +48,7 @@ export default function LiveRecognition({ onRecordHistory }) {
   const [availableSamples, setAvailableSamples] = useState([]);
   const [selectedSample, setSelectedSample] = useState('HELLO');
   const [isTestingSample, setIsTestingSample] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   const lastTokenTimeRef = useRef(0);
   const lastInsertedSignRef = useRef('');
@@ -258,8 +261,17 @@ export default function LiveRecognition({ onRecordHistory }) {
           </p>
         </div>
 
-        {/* Global Connection & Auto-Speak Badges */}
-        <div className="flex items-center space-x-3">
+        {/* Global Connection, Guide & Auto-Speak Badges */}
+        <div className="flex items-center space-x-2.5">
+          <button
+            onClick={() => setIsGuideOpen(true)}
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-all shadow-sm"
+            title="View exact ISL signing positions for all 54 classes"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+            <span>📖 ISL Gesture Guide</span>
+          </button>
+
           <button
             onClick={() => setAutoSpeak(!autoSpeak)}
             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
@@ -419,6 +431,16 @@ export default function LiveRecognition({ onRecordHistory }) {
           </div>
         </div>
       </div>
+
+      {/* Interactive ISL Gesture Reference Guide Modal */}
+      <ISLGuideModal
+        isOpen={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
+        onSelectSign={(sign) => {
+          setSelectedSample(sign);
+          handleSimulateSample(sign);
+        }}
+      />
     </div>
   );
 }

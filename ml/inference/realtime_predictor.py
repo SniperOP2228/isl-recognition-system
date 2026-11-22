@@ -131,6 +131,9 @@ class RealTimeISLPredictor:
                 "latency_ms": 0.1
             }
 
+        # Attenuate pose features to 30% to match training pose scale
+        arr[:, 126:] *= 0.30
+
         # Convert to PyTorch Tensor: (1, seq_len, feature_dim)
         tensor_in = torch.from_numpy(arr).unsqueeze(0).to(self.device)
 
@@ -143,6 +146,16 @@ class RealTimeISLPredictor:
         sign_label = self.idx_to_class.get(class_id, "UNKNOWN")
         latency_ms = round((time.time() - t0) * 1000.0, 2)
 
+        # Top-3 predictions with confidence
+        topk_indices = np.argsort(probs)[::-1][:3]
+        top_predictions = [
+            {
+                "sign": self.idx_to_class.get(int(idx), "UNKNOWN"),
+                "confidence": round(float(probs[idx]), 3)
+            }
+            for idx in topk_indices
+        ]
+
         if not apply_smoother:
             is_valid = confidence >= self.confidence_threshold
             return {
@@ -151,7 +164,8 @@ class RealTimeISLPredictor:
                 "class_id": class_id,
                 "status": "recognized" if is_valid else "uncertain",
                 "emitted": is_valid,
-                "latency_ms": latency_ms
+                "latency_ms": latency_ms,
+                "top_predictions": top_predictions
             }
 
         # Pass through temporal smoother for streaming predictions
@@ -162,14 +176,45 @@ class RealTimeISLPredictor:
             probabilities=probs
         )
         smoothed["latency_ms"] = latency_ms
+        smoothed["top_predictions"] = top_predictions
         return smoothed
 
     def add_frame_and_predict(self, frame_features: np.ndarray) -> Optional[Dict[str, Any]]:
         """
         Adds a single frame's features (225,) to the rolling sequence buffer.
-        Once 30 frames have accumulated, runs prediction with temporal smoothing.
+        Seeds the buffer immediately on gesture start and purges on hands-down.
         """
-        self.frame_buffer.append(frame_features)
+        arr_feat = np.array(frame_features, dtype=np.float32)
+        has_hands = not np.all(arr_feat[:126] == 0)
+
+        # If hands are not raised at all:
+        if not has_hands:
+            self.frame_buffer.clear()
+            if hasattr(self, "smoother"):
+                self.smoother.reset()
+            self._had_hands_prev = False
+            return {
+                "predicted_sign": "NO_HANDS",
+                "confidence": 0.0,
+                "class_id": -1,
+                "status": "no_hands",
+                "emitted": False,
+                "latency_ms": 0.1,
+                "top_predictions": []
+            }
+
+        # Gesture Start Transition: Hands were down, now hands are raised!
+        if not getattr(self, "_had_hands_prev", False):
+            self.frame_buffer.clear()
+            # Seed all 30 frames with the initial active hand pose
+            for _ in range(self.sequence_length):
+                self.frame_buffer.append(arr_feat)
+            self._had_hands_prev = True
+            seq = np.array(self.frame_buffer)
+            return self.predict_sequence(seq, apply_smoother=True)
+
+        self._had_hands_prev = True
+        self.frame_buffer.append(arr_feat)
         if len(self.frame_buffer) == self.sequence_length:
             seq = np.array(self.frame_buffer)
             return self.predict_sequence(seq, apply_smoother=True)

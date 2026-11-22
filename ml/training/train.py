@@ -37,15 +37,25 @@ from ml.models.gru_model import ISLGRU
 from ml.models.baseline_model import ISLBaselineMLP, ISLUnidirectionalLSTM
 
 class ISLSequenceDataset(Dataset):
-    def __init__(self, sequences: np.ndarray, labels: np.ndarray):
+    def __init__(self, sequences: np.ndarray, labels: np.ndarray, is_training: bool = False):
         self.sequences = torch.tensor(sequences, dtype=torch.float32)
         self.labels = torch.tensor(labels, dtype=torch.long)
+        self.is_training = is_training
 
     def __len__(self):
         return len(self.labels)
 
     def __getitem__(self, idx):
-        return self.sequences[idx], self.labels[idx]
+        seq = self.sequences[idx].clone()
+        if self.is_training:
+            # 50% pose dropout to force network to classify by hand finger landmarks
+            if torch.rand(1).item() > 0.5:
+                seq[:, 126:] = 0.0
+            else:
+                seq[:, 126:] *= 0.30
+        else:
+            seq[:, 126:] *= 0.30
+        return seq, self.labels[idx]
 
 def load_data_from_processed(
     processed_dir="ml/dataset/processed",
@@ -197,9 +207,9 @@ def train_single_model(
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=4)
 
-    train_loader = DataLoader(ISLSequenceDataset(*splits["train"]), batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(ISLSequenceDataset(*splits["val"]), batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(ISLSequenceDataset(*splits["test"]), batch_size=batch_size, shuffle=False)
+    train_loader = DataLoader(ISLSequenceDataset(*splits["train"], is_training=True), batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(ISLSequenceDataset(*splits["val"], is_training=False), batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(ISLSequenceDataset(*splits["test"], is_training=False), batch_size=batch_size, shuffle=False)
 
     history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
     best_val_loss = float("inf")
