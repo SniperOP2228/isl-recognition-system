@@ -452,6 +452,9 @@ async def websocket_recognition_endpoint(websocket: WebSocket):
                 "timestamp": time.time()
             }
 
+            if result.get("status") in ("recognized", "stabilizing"):
+                logger.info(f"[LIVE] sign={result['predicted_sign']} conf={result['confidence']} status={result['status']}")
+
             if result["status"] == "recognized" and result.get("emitted", False):
                 in_memory_history.append({
                     "id": len(in_memory_history) + 1,

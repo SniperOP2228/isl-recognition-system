@@ -94,9 +94,20 @@ class RealTimeISLPredictor:
             print(f"[INFO] Model checkpoint not found at {self.model_path}. Ready for training.")
             self.is_loaded = False
 
+    def _forward_pass_internal(self, arr: np.ndarray):
+        tensor_in = torch.from_numpy(arr).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            logits = self.model(tensor_in)
+            probs = torch.softmax(logits, dim=-1).cpu().numpy()[0]
+        class_id = int(np.argmax(probs))
+        confidence = float(probs[class_id])
+        sign_label = self.idx_to_class.get(class_id, "UNKNOWN")
+        return probs, class_id, confidence, sign_label
+
     def predict_sequence(self, sequence_array: np.ndarray, apply_smoother: bool = True) -> Dict[str, Any]:
         """
         Runs model inference on a (30, feature_dim) sequence array.
+        Enforces pose invariance and single-hand ambidextrous slot evaluation.
         """
         t0 = time.time()
         arr = np.array(sequence_array, dtype=np.float32)
@@ -122,7 +133,6 @@ class RealTimeISLPredictor:
             }
 
         if not self.is_loaded or self.model is None:
-            # Standby mode prior to Phase 5 training checkpoint
             return {
                 "predicted_sign": "STANDBY",
                 "confidence": 0.50,
@@ -131,19 +141,38 @@ class RealTimeISLPredictor:
                 "latency_ms": 0.1
             }
 
-        # Attenuate pose features to 30% to match training pose scale
-        arr[:, 126:] *= 0.30
+        # Pose features are isolated to zero to prevent torso distance, webcam framing,
+        # or shoulder angles from distorting hand gestures.
+        arr[:, 126:] = 0.0
 
-        # Convert to PyTorch Tensor: (1, seq_len, feature_dim)
-        tensor_in = torch.from_numpy(arr).unsqueeze(0).to(self.device)
+        probs, class_id, confidence, sign_label = self._forward_pass_internal(arr)
 
-        with torch.no_grad():
-            logits = self.model(tensor_in)
-            probs = torch.softmax(logits, dim=-1).cpu().numpy()[0]
+        # Single-hand ambidexterity & handedness-swap invariance:
+        # If only one hand is active, also evaluate the alternative hand slot (RH <-> LH)
+        # and mirrored orientation to select the highest-confidence interpretation.
+        lh_active = np.any(arr[:, :63] != 0)
+        rh_active = np.any(arr[:, 63:126] != 0)
+        if (lh_active and not rh_active) or (rh_active and not lh_active):
+            arr_alt = np.zeros_like(arr)
+            slot = 63 if lh_active else 0
+            if lh_active:
+                arr_alt[:, 63:126] = arr[:, :63]
+            else:
+                arr_alt[:, :63] = arr[:, 63:126]
 
-        class_id = int(np.argmax(probs))
-        confidence = float(probs[class_id])
-        sign_label = self.idx_to_class.get(class_id, "UNKNOWN")
+            p_alt, cid_alt, conf_alt, lbl_alt = self._forward_pass_internal(arr_alt)
+            if conf_alt > confidence:
+                probs, class_id, confidence, sign_label = p_alt, cid_alt, conf_alt, lbl_alt
+
+            # Check mirrored orientation for ambidextrous signing
+            arr_mir = arr_alt.copy()
+            hand_pts = arr_alt[:, slot:slot+63].copy().reshape(self.sequence_length, 21, 3)
+            hand_pts[:, :, 0] = -hand_pts[:, :, 0]
+            arr_mir[:, slot:slot+63] = hand_pts.reshape(self.sequence_length, 63)
+            p_mir, cid_mir, conf_mir, lbl_mir = self._forward_pass_internal(arr_mir)
+            if conf_mir > confidence:
+                probs, class_id, confidence, sign_label = p_mir, cid_mir, conf_mir, lbl_mir
+
         latency_ms = round((time.time() - t0) * 1000.0, 2)
 
         # Top-3 predictions with confidence
