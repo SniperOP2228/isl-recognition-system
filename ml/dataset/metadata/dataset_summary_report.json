@@ -1,0 +1,38 @@
+{
+  "status": "inspected",
+  "total_discovered": 17,
+  "valid_videos": 17,
+  "corrupt_videos_count": 0,
+  "duplicates_count": 0,
+  "distinct_classes": 17,
+  "class_distribution": {
+    "BOOK": 1,
+    "BOY": 1,
+    "BROTHER": 1,
+    "BUS": 1,
+    "CAR": 1,
+    "CITY": 1,
+    "DOCTOR": 1,
+    "FRIEND": 1,
+    "GIRL": 1,
+    "GOOD_MORNING": 1,
+    "GOOD_NIGHT": 1,
+    "HAPPY": 1,
+    "HELLO": 1,
+    "HOUSE": 1,
+    "SISTER": 1,
+    "TEACHER": 1,
+    "THANK_YOU": 1
+  },
+  "resolutions": {
+    "1920x1080": 16,
+    "3840x2160": 1
+  },
+  "fps_distribution": {
+    "25.0": 15,
+    "59.9": 1,
+    "24.0": 1
+  },
+  "corrupt_videos": [],
+  "duplicates": []
+}

@@ -96,8 +96,8 @@ class ISLLandmarkExtractor:
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
         res = self.task_landmarker.detect(mp_image)
 
-        # Left Hand (res.left_hand_landmarks is list of landmarks or empty)
-        lh_list = res.left_hand_landmarks[0] if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0 and len(res.left_hand_landmarks[0]) > 0) else None
+        # Left Hand (res.left_hand_landmarks is list of 21 NormalizedLandmarks or empty)
+        lh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
         if lh_list:
             lh = np.array([[lm.x, lm.y, lm.z] for lm in lh_list], dtype=np.float32).flatten()
             lh_detected = True
@@ -105,8 +105,8 @@ class ISLLandmarkExtractor:
             lh = np.zeros(63, dtype=np.float32)
             lh_detected = False
 
-        # Right Hand
-        rh_list = res.right_hand_landmarks[0] if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0 and len(res.right_hand_landmarks[0]) > 0) else None
+        # Right Hand (res.right_hand_landmarks is list of 21 NormalizedLandmarks or empty)
+        rh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
         if rh_list:
             rh = np.array([[lm.x, lm.y, lm.z] for lm in rh_list], dtype=np.float32).flatten()
             rh_detected = True
@@ -114,8 +114,8 @@ class ISLLandmarkExtractor:
             rh = np.zeros(63, dtype=np.float32)
             rh_detected = False
 
-        # Pose (res.pose_landmarks)
-        pose_list = res.pose_landmarks[0] if (res.pose_landmarks and len(res.pose_landmarks) > 0 and len(res.pose_landmarks[0]) > 0) else None
+        # Pose (res.pose_landmarks is list of 33 NormalizedLandmarks or empty)
+        pose_list = res.pose_landmarks if (res.pose_landmarks and len(res.pose_landmarks) > 0) else None
         if pose_list and self.include_pose:
             pose = np.array([[lm.x, lm.y, lm.z] for lm in pose_list], dtype=np.float32).flatten()
             pose_detected = True
