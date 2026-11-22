@@ -184,12 +184,8 @@ export default function LiveRecognition({ onRecordHistory }) {
         if (timestamp - lastCaptureTime >= CAPTURE_INTERVAL_MS) {
           lastCaptureTime = timestamp;
           try {
-            // Draw video frame mirrored to match the screen's mirror perspective
-            ctx.save();
-            ctx.translate(320, 0);
-            ctx.scale(-1, 1);
+            // Draw video frame to offscreen canvas
             ctx.drawImage(video, 0, 0, 320, 240);
-            ctx.restore();
             const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
             wsHook.sendImage(dataUrl);
           } catch (e) {

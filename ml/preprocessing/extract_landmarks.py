@@ -36,9 +36,11 @@ class ISLLandmarkExtractor:
         min_detection_confidence=0.5,
         min_tracking_confidence=0.5,
         include_pose=True,
+        is_selfie_camera=True,
         task_model_path="ml/models/holistic_landmarker.task"
     ):
         self.include_pose = include_pose
+        self.is_selfie_camera = is_selfie_camera
         self.use_tasks_api = False
         self.holistic = None
         self.task_landmarker = None
@@ -118,23 +120,35 @@ class ISLLandmarkExtractor:
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
         res = self.task_landmarker.detect(mp_image)
 
-        # Left Hand (res.left_hand_landmarks is list of 21 NormalizedLandmarks or empty)
-        lh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
-        if lh_list:
-            lh = np.array([[lm.x, lm.y, lm.z] for lm in lh_list], dtype=np.float32).flatten()
+        # MediaPipe detects hands from a third-person camera perspective.
+        # For a front-facing selfie camera, third-person right is user's physical left,
+        # and third-person left is user's physical right.
+        if self.is_selfie_camera:
+            raw_user_lh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
+            raw_user_rh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
+        else:
+            raw_user_lh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
+            raw_user_rh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
+
+        # User Left Hand
+        if raw_user_lh_list:
+            lh = np.array([[lm.x, lm.y, lm.z] for lm in raw_user_lh_list], dtype=np.float32).flatten()
             lh_detected = True
+            lh_list = raw_user_lh_list
         else:
             lh = np.zeros(63, dtype=np.float32)
             lh_detected = False
+            lh_list = None
 
-        # Right Hand (res.right_hand_landmarks is list of 21 NormalizedLandmarks or empty)
-        rh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
-        if rh_list:
-            rh = np.array([[lm.x, lm.y, lm.z] for lm in rh_list], dtype=np.float32).flatten()
+        # User Right Hand
+        if raw_user_rh_list:
+            rh = np.array([[lm.x, lm.y, lm.z] for lm in raw_user_rh_list], dtype=np.float32).flatten()
             rh_detected = True
+            rh_list = raw_user_rh_list
         else:
             rh = np.zeros(63, dtype=np.float32)
             rh_detected = False
+            rh_list = None
 
         # Fallback to direct HandLandmarker if Holistic missed hands
         if (not lh_detected and not rh_detected) and getattr(self, "hand_detector", None) is not None:
@@ -143,11 +157,17 @@ class ISLLandmarkExtractor:
                 if hand_res.hand_landmarks and len(hand_res.hand_landmarks) > 0:
                     for i, h_pts in enumerate(hand_res.hand_landmarks):
                         h_flat = np.array([[lm.x, lm.y, lm.z] for lm in h_pts], dtype=np.float32).flatten()
-                        h_name = "Right"
+                        mp_name = "Right"
                         if i < len(hand_res.handedness) and len(hand_res.handedness[i]) > 0:
-                            h_name = hand_res.handedness[i][0].category_name
+                            mp_name = hand_res.handedness[i][0].category_name
 
-                        if h_name == "Left" and not lh_detected:
+                        # Invert third-person camera perspective for selfie mode
+                        if self.is_selfie_camera:
+                            user_hand = "Left" if mp_name == "Right" else "Right"
+                        else:
+                            user_hand = mp_name
+
+                        if user_hand == "Left" and not lh_detected:
                             lh = h_flat
                             lh_detected = True
                             lh_list = h_pts
