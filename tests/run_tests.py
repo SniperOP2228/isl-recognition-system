@@ -15,6 +15,7 @@ from tests.test_pipeline import (
     TestTemporalSmootherAndEdgeCases,
     TestRealTimePredictorEdgeCases
 )
+from tests.test_backend_api import TestBackendAPI
 
 def run_suite():
     print("=" * 65)
@@ -25,7 +26,8 @@ def run_suite():
         TestNormalization,
         TestDeepLearningModels,
         TestTemporalSmootherAndEdgeCases,
-        TestRealTimePredictorEdgeCases
+        TestRealTimePredictorEdgeCases,
+        TestBackendAPI
     ]
     
     passed = 0

@@ -5,10 +5,13 @@ softmax forward pass, and temporal stabilization.
 """
 
 import os
+import sys
 import json
 import time
 from collections import deque
 from typing import List, Dict, Any, Optional
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 import torch
 import numpy as np

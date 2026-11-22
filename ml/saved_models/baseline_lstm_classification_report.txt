@@ -1,0 +1,23 @@
+              precision    recall  f1-score   support
+
+        BOOK       1.00      1.00      1.00         4
+         BOY       1.00      1.00      1.00         4
+     BROTHER       1.00      1.00      1.00         4
+         BUS       1.00      1.00      1.00         4
+         CAR       1.00      1.00      1.00         4
+        CITY       1.00      1.00      1.00         4
+      DOCTOR       1.00      1.00      1.00         4
+      FRIEND       1.00      1.00      1.00         4
+        GIRL       1.00      1.00      1.00         4
+GOOD_MORNING       1.00      1.00      1.00         4
+  GOOD_NIGHT       1.00      1.00      1.00         4
+       HAPPY       1.00      1.00      1.00         4
+       HELLO       1.00      1.00      1.00         4
+       HOUSE       1.00      1.00      1.00         4
+      SISTER       1.00      1.00      1.00         4
+     TEACHER       1.00      1.00      1.00         4
+   THANK_YOU       1.00      1.00      1.00         4
+
+    accuracy                           1.00        68
+   macro avg       1.00      1.00      1.00        68
+weighted avg       1.00      1.00      1.00        68

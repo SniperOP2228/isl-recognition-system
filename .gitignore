@@ -29,6 +29,9 @@ ml/saved_models/*.onnx
 .env.local
 .env.*.local
 *.log
+*.db
+*.sqlite
+*.sqlite3
 
 # IDE & OS files
 .vscode/

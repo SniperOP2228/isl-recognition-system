@@ -1,0 +1,58 @@
+{
+  "bilstm": {
+    "architecture": "bilstm",
+    "test_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "inference_latency_ms": 1.76,
+    "p95_latency_ms": 2.78,
+    "recognition_fps": 567.4,
+    "model_size_mb": 3.04,
+    "training_time_sec": 13.02,
+    "best_epoch": 28
+  },
+  "gru": {
+    "architecture": "gru",
+    "test_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "inference_latency_ms": 4.85,
+    "p95_latency_ms": 6.28,
+    "recognition_fps": 206.2,
+    "model_size_mb": 2.2,
+    "training_time_sec": 26.58,
+    "best_epoch": 30
+  },
+  "baseline_lstm": {
+    "architecture": "baseline_lstm",
+    "test_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "inference_latency_ms": 1.21,
+    "p95_latency_ms": 2.68,
+    "recognition_fps": 829.5,
+    "model_size_mb": 1.21,
+    "training_time_sec": 6.72,
+    "best_epoch": 30
+  },
+  "baseline_mlp": {
+    "architecture": "baseline_mlp",
+    "test_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "inference_latency_ms": 0.17,
+    "p95_latency_ms": 0.28,
+    "recognition_fps": 5965.4,
+    "model_size_mb": 6.73,
+    "training_time_sec": 6.1,
+    "best_epoch": 29
+  }
+}

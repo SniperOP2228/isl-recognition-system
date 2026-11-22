@@ -1,0 +1,31 @@
+services:
+  # FastAPI ISL Recognition Backend
+  - type: web
+    name: isl-recognition-backend
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install --upgrade pip && pip install torch==2.1.2+cpu --extra-index-url https://download.pytorch.org/whl/cpu && pip install -r backend/requirements.txt greenlet aiosqlite"
+    startCommand: "uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: "https://*.vercel.app,http://localhost:5173"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: isl-postgres
+          property: connectionString
+      - key: MODEL_PATH
+        value: ml/saved_models/best_isl_bilstm.pt
+      - key: MODEL_METADATA_PATH
+        value: ml/saved_models/model_metadata.json
+
+databases:
+  # Managed PostgreSQL for recognition history and session persistence
+  - name: isl-postgres
+    region: oregon
+    plan: free
+    databaseName: isl_recognition
+    user: isl_admin
