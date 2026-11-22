@@ -120,35 +120,23 @@ class ISLLandmarkExtractor:
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
         res = self.task_landmarker.detect(mp_image)
 
-        # MediaPipe detects hands from a third-person camera perspective.
-        # For a front-facing selfie camera, third-person right is user's physical left,
-        # and third-person left is user's physical right.
-        if self.is_selfie_camera:
-            raw_user_lh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
-            raw_user_rh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
-        else:
-            raw_user_lh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
-            raw_user_rh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
-
-        # User Left Hand
-        if raw_user_lh_list:
-            lh = np.array([[lm.x, lm.y, lm.z] for lm in raw_user_lh_list], dtype=np.float32).flatten()
+        # Left hand from Holistic
+        lh_list = res.left_hand_landmarks if (res.left_hand_landmarks and len(res.left_hand_landmarks) > 0) else None
+        if lh_list:
+            lh = np.array([[lm.x, lm.y, lm.z] for lm in lh_list], dtype=np.float32).flatten()
             lh_detected = True
-            lh_list = raw_user_lh_list
         else:
             lh = np.zeros(63, dtype=np.float32)
             lh_detected = False
-            lh_list = None
 
-        # User Right Hand
-        if raw_user_rh_list:
-            rh = np.array([[lm.x, lm.y, lm.z] for lm in raw_user_rh_list], dtype=np.float32).flatten()
+        # Right hand from Holistic
+        rh_list = res.right_hand_landmarks if (res.right_hand_landmarks and len(res.right_hand_landmarks) > 0) else None
+        if rh_list:
+            rh = np.array([[lm.x, lm.y, lm.z] for lm in rh_list], dtype=np.float32).flatten()
             rh_detected = True
-            rh_list = raw_user_rh_list
         else:
             rh = np.zeros(63, dtype=np.float32)
             rh_detected = False
-            rh_list = None
 
         # Fallback to direct HandLandmarker if Holistic missed hands
         if (not lh_detected and not rh_detected) and getattr(self, "hand_detector", None) is not None:
@@ -161,20 +149,22 @@ class ISLLandmarkExtractor:
                         if i < len(hand_res.handedness) and len(hand_res.handedness[i]) > 0:
                             mp_name = hand_res.handedness[i][0].category_name
 
-                        # Invert third-person camera perspective for selfie mode
-                        if self.is_selfie_camera:
-                            user_hand = "Left" if mp_name == "Right" else "Right"
-                        else:
-                            user_hand = mp_name
-
-                        if user_hand == "Left" and not lh_detected:
+                        if mp_name == "Left" and not lh_detected:
                             lh = h_flat
                             lh_detected = True
                             lh_list = h_pts
+                        elif mp_name == "Right" and not rh_detected:
+                            rh = h_flat
+                            rh_detected = True
+                            rh_list = h_pts
                         elif not rh_detected:
                             rh = h_flat
                             rh_detected = True
                             rh_list = h_pts
+                        elif not lh_detected:
+                            lh = h_flat
+                            lh_detected = True
+                            lh_list = h_pts
             except Exception:
                 pass
 

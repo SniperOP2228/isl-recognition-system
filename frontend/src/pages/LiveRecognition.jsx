@@ -161,8 +161,8 @@ export default function LiveRecognition({ onRecordHistory }) {
 
     if (!captureCanvasRef.current) {
       captureCanvasRef.current = document.createElement('canvas');
-      captureCanvasRef.current.width = 320;
-      captureCanvasRef.current.height = 240;
+      captureCanvasRef.current.width = 480;
+      captureCanvasRef.current.height = 360;
     }
 
     const canvas = captureCanvasRef.current;
@@ -185,8 +185,8 @@ export default function LiveRecognition({ onRecordHistory }) {
           lastCaptureTime = timestamp;
           try {
             // Draw video frame to offscreen canvas
-            ctx.drawImage(video, 0, 0, 320, 240);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+            ctx.drawImage(video, 0, 0, 480, 360);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
             wsHook.sendImage(dataUrl);
           } catch (e) {
             console.error('[WebcamCapture] Frame extraction error:', e);

@@ -146,33 +146,6 @@ class RealTimeISLPredictor:
         arr[:, 126:] = 0.0
 
         probs, class_id, confidence, sign_label = self._forward_pass_internal(arr)
-
-        # Single-hand ambidexterity & handedness-swap invariance:
-        # If only one hand is active, also evaluate the alternative hand slot (RH <-> LH)
-        # and mirrored orientation to select the highest-confidence interpretation.
-        lh_active = np.any(arr[:, :63] != 0)
-        rh_active = np.any(arr[:, 63:126] != 0)
-        if (lh_active and not rh_active) or (rh_active and not lh_active):
-            arr_alt = np.zeros_like(arr)
-            slot = 63 if lh_active else 0
-            if lh_active:
-                arr_alt[:, 63:126] = arr[:, :63]
-            else:
-                arr_alt[:, :63] = arr[:, 63:126]
-
-            p_alt, cid_alt, conf_alt, lbl_alt = self._forward_pass_internal(arr_alt)
-            if conf_alt > confidence:
-                probs, class_id, confidence, sign_label = p_alt, cid_alt, conf_alt, lbl_alt
-
-            # Check mirrored orientation for ambidextrous signing
-            arr_mir = arr_alt.copy()
-            hand_pts = arr_alt[:, slot:slot+63].copy().reshape(self.sequence_length, 21, 3)
-            hand_pts[:, :, 0] = -hand_pts[:, :, 0]
-            arr_mir[:, slot:slot+63] = hand_pts.reshape(self.sequence_length, 63)
-            p_mir, cid_mir, conf_mir, lbl_mir = self._forward_pass_internal(arr_mir)
-            if conf_mir > confidence:
-                probs, class_id, confidence, sign_label = p_mir, cid_mir, conf_mir, lbl_mir
-
         latency_ms = round((time.time() - t0) * 1000.0, 2)
 
         # Top-3 predictions with confidence

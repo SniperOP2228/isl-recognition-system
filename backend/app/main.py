@@ -448,6 +448,7 @@ async def websocket_recognition_endpoint(websocket: WebSocket):
                 "status": result["status"],
                 "emitted": result.get("emitted", False),
                 "latency_ms": latency_ms,
+                "top_predictions": result.get("top_predictions", []),
                 "landmarks": landmarks_out,
                 "timestamp": time.time()
             }
