@@ -20,6 +20,7 @@ import { useWebcam } from '../hooks/useWebcam';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { fetchAvailableSamples, fetchSampleSequence, predictSequence } from '../services/api';
+import { useTheme } from '../context/ThemeContext';
 
 const POPULAR_TEST_SIGNS = [
   { label: 'HELLO', sign: 'HELLO' },
@@ -33,6 +34,7 @@ const POPULAR_TEST_SIGNS = [
 ];
 
 export default function LiveRecognition({ onRecordHistory }) {
+  const { theme } = useTheme();
   const webcamHook = useWebcam();
   const speechHook = useSpeechSynthesis();
 
@@ -248,11 +250,11 @@ export default function LiveRecognition({ onRecordHistory }) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Studio Header & Real-Time Status Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center space-x-2">
             <span>Live ISL Recognition Studio</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-normal">
+            <span className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${theme.badge}`}>
               54 Classes (A–Z, 0–10, Words)
             </span>
           </h1>
@@ -269,15 +271,15 @@ export default function LiveRecognition({ onRecordHistory }) {
             title="View exact ISL signing positions for all 54 classes"
           >
             <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-            <span>📖 ISL Gesture Guide</span>
+            <span>📖 Gesture Guide</span>
           </button>
 
           <button
             onClick={() => setAutoSpeak(!autoSpeak)}
             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
               autoSpeak
-                ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30 shadow-sm'
-                : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 shadow-sm'
+                : 'bg-slate-900/80 text-slate-400 border-white/10'
             }`}
             title="Auto-speak words as soon as they are recognized"
           >
@@ -286,14 +288,14 @@ export default function LiveRecognition({ onRecordHistory }) {
           </button>
 
           {wsHook.connectionStatus === 'connected' ? (
-            <span className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+            <span className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>Engine Online</span>
             </span>
           ) : (
             <button
               onClick={wsHook.connect}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 transition-colors flex items-center space-x-1.5"
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-indigo-400 border border-white/10 transition-colors flex items-center space-x-1.5"
             >
               <Radio className="w-3.5 h-3.5" />
               <span>Connect Engine</span>
@@ -303,32 +305,32 @@ export default function LiveRecognition({ onRecordHistory }) {
       </div>
 
       {/* Diagnostics / Stream Health Banner */}
-      <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center space-x-4">
+      <div className="bg-slate-900/70 backdrop-blur-md border border-white/10 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-lg">
+        <div className="flex items-center space-x-5">
           <div className="flex items-center space-x-1.5">
             <span className="text-slate-400">Camera:</span>
-            <span className={webcamHook.status === 'active' ? 'text-emerald-400 font-medium' : 'text-slate-500'}>
+            <span className={webcamHook.status === 'active' ? 'text-emerald-400 font-semibold' : 'text-slate-500'}>
               {webcamHook.status === 'active' ? 'Active (Streaming)' : 'Inactive'}
             </span>
           </div>
 
           <div className="flex items-center space-x-1.5">
-            <Hand className="w-3.5 h-3.5 text-sky-400" />
+            <Hand className="w-3.5 h-3.5 text-cyan-400" />
             <span className="text-slate-400">Landmarks:</span>
-            <span className="text-sky-300 font-medium">{handState}</span>
+            <span className="text-cyan-300 font-semibold">{handState}</span>
           </div>
 
           <div className="flex items-center space-x-1.5">
             <Layers className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-slate-400">Sliding Window:</span>
-            <span className="font-mono text-indigo-300">
+            <span className="text-slate-400">Sequence Buffer:</span>
+            <span className="font-mono text-indigo-300 font-semibold">
               {webcamHook.status === 'active' ? `${Math.min(30, bufferCount)}/30 frames` : '--'}
             </span>
           </div>
         </div>
 
         <div className="text-slate-400">
-          Inference Architecture: <span className="text-slate-200 font-semibold">PyTorch BiLSTM (2.07 ms)</span>
+          Architecture: <span className="text-white font-semibold">PyTorch BiLSTM (1.49 ms)</span>
         </div>
       </div>
 
@@ -367,29 +369,29 @@ export default function LiveRecognition({ onRecordHistory }) {
           />
 
           {/* 1-Click Authentic Dataset Sign Simulator */}
-          <div className="bg-slate-800/80 backdrop-blur border border-slate-700/80 rounded-2xl p-5 shadow-xl space-y-4">
+          <div className="bg-slate-900/70 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Sparkles className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-white">Instant Sign Simulator</h3>
+                <h3 className="text-sm font-bold text-white tracking-tight">Instant Sign Simulator</h3>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 Viva / Examiner Mode
               </span>
             </div>
 
             <p className="text-xs text-slate-400">
-              Verify accuracy instantly using pre-recorded authentic ISL samples (without webcam calibration):
+              Verify accuracy instantly using pre-recorded authentic ISL sequences:
             </p>
 
             {/* Quick Test Chips */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {POPULAR_TEST_SIGNS.map(({ label, sign }) => (
                 <button
                   key={sign}
                   onClick={() => handleSimulateSample(sign)}
                   disabled={isTestingSample}
-                  className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/80 hover:bg-sky-600/30 text-slate-300 hover:text-white border border-slate-700/60 hover:border-sky-500/40 transition-all flex items-center space-x-1"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-950/80 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 hover:border-white/25 transition-all flex items-center space-x-1"
                 >
                   <span>{label}</span>
                 </button>
@@ -397,11 +399,11 @@ export default function LiveRecognition({ onRecordHistory }) {
             </div>
 
             {/* Full 54-Class Dropdown & Execute Button */}
-            <div className="flex items-center space-x-2 pt-1">
+            <div className="flex items-center space-x-2.5 pt-2">
               <select
                 value={selectedSample}
                 onChange={(e) => setSelectedSample(e.target.value)}
-                className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+                className="flex-1 bg-slate-950/90 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
               >
                 {availableSamples.map((s) => (
                   <option key={s} value={s}>
@@ -413,7 +415,7 @@ export default function LiveRecognition({ onRecordHistory }) {
               <button
                 onClick={() => handleSimulateSample(selectedSample)}
                 disabled={isTestingSample}
-                className="px-4 py-2 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold rounded-xl text-xs shadow-lg shadow-sky-600/20 transition-all flex items-center space-x-1.5 disabled:opacity-50"
+                className={`px-5 py-2.5 bg-gradient-to-r ${theme.gradientBtn} text-white font-semibold rounded-xl text-xs ${theme.btnShadow} transition-all flex items-center space-x-1.5 disabled:opacity-50`}
               >
                 {isTestingSample ? (
                   <>

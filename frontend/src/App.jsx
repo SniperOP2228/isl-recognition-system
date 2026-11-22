@@ -6,9 +6,11 @@ import LiveRecognition from './pages/LiveRecognition';
 import Dashboard from './pages/Dashboard';
 import HistoryPage from './pages/History';
 import About from './pages/About';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { fetchHealth, fetchSupportedClasses, fetchHistory, clearHistory as apiClearHistory } from './services/api';
 
-export default function App() {
+function AppContent() {
+  const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState('home');
   const [backendHealth, setBackendHealth] = useState('connecting');
   const [supportedClasses, setSupportedClasses] = useState([]);
@@ -46,7 +48,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white">
+    <div
+      className={`min-h-screen ${theme.bgClass} text-slate-100 flex flex-col font-sans transition-colors duration-500 relative selection:bg-indigo-500 selection:text-white`}
+      style={{ backgroundImage: theme.radialGlow }}
+    >
       {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
@@ -55,7 +60,7 @@ export default function App() {
       />
 
       {/* Main Page Content */}
-      <main className="flex-1">
+      <main className="flex-1 relative z-10">
         {activeTab === 'home' && (
           <Home
             onStartLive={() => setActiveTab('live')}
@@ -83,5 +88,13 @@ export default function App() {
       {/* Footer */}
       <Footer />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   );
 }
